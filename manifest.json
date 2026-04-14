@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "SuperFind",
+  "version": "0.0.0",
+  "description": "SuperFind browser extension",
+  "action": {
+    "default_popup": "index.html"
+  }
+}
