@@ -1,120 +1,90 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
+import { FormEvent, useEffect, useState } from 'react'
 import './App.css'
 
+const STORAGE_KEY = 'superfindTerms'
+
+const sendTermsToActiveTab = async (terms: string[]) => {
+  const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true })
+  if (!activeTab?.id) {
+    return
+  }
+
+  await chrome.tabs.sendMessage(activeTab.id, {
+    type: 'SUPERFIND_SET_TERMS',
+    terms,
+  })
+}
+
 function App() {
-  const [count, setCount] = useState(0)
+  const [termInput, setTermInput] = useState('')
+  const [terms, setTerms] = useState<string[]>([])
+
+  useEffect(() => {
+    const loadSavedTerms = async () => {
+      try {
+        const result = await chrome.storage.local.get(STORAGE_KEY)
+        const savedTerms = Array.isArray(result[STORAGE_KEY]) ? result[STORAGE_KEY] : []
+        setTerms(savedTerms)
+
+        if (savedTerms.length > 0) {
+          await sendTermsToActiveTab(savedTerms)
+        }
+      } catch {
+        // Ignore storage or messaging errors in restricted contexts.
+      }
+    }
+
+    void loadSavedTerms()
+  }, [])
+
+  const handleAddTerm = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+
+    const nextTerm = termInput.trim()
+    if (!nextTerm) {
+      return
+    }
+
+    const nextTerms = Array.from(new Set([...terms, nextTerm]))
+    setTerms(nextTerms)
+    setTermInput('')
+
+    try {
+      await chrome.storage.local.set({ [STORAGE_KEY]: nextTerms })
+      await sendTermsToActiveTab(nextTerms)
+    } catch {
+      // Ignore pages where content scripts cannot run (e.g. browser internal pages).
+    }
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>SuperFind</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <main className="popup">
+      <h1>SuperFind</h1>
 
-      <div className="ticks"></div>
+      {terms.length > 0 ? (
+        <ul className="terms-list">
+          {terms.map((term, index) => (
+            <li key={`${term}-${index}`}>{term}</li>
+          ))}
+        </ul>
+      ) : (
+        <p className="empty-state">No search strings yet.</p>
+      )}
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+      <form className="term-form" onSubmit={handleAddTerm}>
+        <label htmlFor="search-string">Search string</label>
+        <div className="form-row">
+          <input
+            id="search-string"
+            type="text"
+            value={termInput}
+            onChange={(event) => setTermInput(event.target.value)}
+            placeholder="Enter a search string"
+          />
+          <button type="submit">Add</button>
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+      </form>
+    </main>
   )
 }
 

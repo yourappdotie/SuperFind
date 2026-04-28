@@ -2,7 +2,15 @@
   "manifest_version": 3,
   "name": "SuperFind",
   "version": "0.0.0",
-  "description": "SuperFind browser extension",
+  "description": "Search pages for multiple terms at once.",
+  "permissions": ["activeTab", "storage"],
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["src/content.ts"],
+      "run_at": "document_idle"
+    }
+  ],
   "action": {
     "default_popup": "index.html"
   }

@@ -1,6 +1,6 @@
 # SuperFind
 
-A browser extension for searching a page for multiple strings at once.
+SuperFind helps you search a page for multiple terms at once.
 
 ## Project idea
 
@@ -12,17 +12,6 @@ Instead of searching for one term at a time like the standard page find feature,
 - check the current page for all of them
 - highlight matches
 - quickly see which terms are present and which are absent
-
-## Current status
-
-Early planning stage.
-
-At this point, the project direction is:
-
-- build the extension with modern web tooling
-- likely use React for the extension UI
-- use content scripts for page scanning and highlighting
-- eventually package and port for Safari
 
 ## Initial goal
 
